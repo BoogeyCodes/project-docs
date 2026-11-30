@@ -26,11 +26,11 @@ when they want to know how I think.
 | **PulseBoard** | Real-time fleet monitoring console with a live dashboard | ASP.NET Core 8, SignalR, React, TypeScript | [docs/pulseboard.md](docs/pulseboard.md) |
 | **ShortLink API** | Production-shaped URL shortener | ASP.NET Core 8, MediatR, EF Core | [docs/shortlink-api.md](docs/shortlink-api.md) |
 | **statemachine** | Declarative finite state machine **and Flowforge**, a workflow engine + dashboard (JSON-defined workflows, durable instances, SVG diagrams, REST API) | Python, FastAPI | [docs/statemachine.md](docs/statemachine.md) |
-| **expreval** | Safe arithmetic expression evaluator (shunting-yard), no `eval` | Python | [docs/expreval.md](docs/expreval.md) |
+| **expreval** | Safe arithmetic expression evaluator (shunting-yard, no `eval`) **and a web calculator + SVG function plotter** | Python, FastAPI | [docs/expreval.md](docs/expreval.md) |
 | **globlite** | Glob matcher (`*`, `**`, `?`, classes, braces) compiled to RegExp | TypeScript | [docs/globlite.md](docs/globlite.md) |
 | **tinycsv** | RFC 4180 CSV parser and stringifier | TypeScript | [docs/tinycsv.md](docs/tinycsv.md) |
 | **Outcome** | Result and Option functional types | C# / .NET 8 | [docs/outcome.md](docs/outcome.md) |
-| **tabulate** | Render CSV/TSV as aligned ASCII or Markdown tables | C# / .NET 8 | [docs/tabulate.md](docs/tabulate.md) |
+| **tabulate** | Render CSV/TSV as aligned ASCII/box/Markdown/HTML tables (CLI) **and Tabulate Studio**, an ASP.NET web app + JSON API | C# / .NET 8, ASP.NET Core | [docs/tabulate.md](docs/tabulate.md) |
 | **cronparse** | Parse/describe cron expressions **and a web schedule explorer**: plain-English, next/previous runs, a weekly run heatmap, saved jobs | Python, FastAPI | [docs/cronparse.md](docs/cronparse.md) |
 | **fuzzykit** | String similarity + fuzzy search (Levenshtein, Jaro-Winkler, Dice) **and an interactive explorer** that ranks a dataset live as you type | TypeScript, Vite | [docs/fuzzykit.md](docs/fuzzykit.md) |
 | **bytefmt** | `DataSize` value type + **DiskScope**, a disk-usage explorer (scan engine, dashboard, REST API) | C# / .NET 8, ASP.NET Core | [docs/bytefmt.md](docs/bytefmt.md) |
