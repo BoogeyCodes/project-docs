@@ -19,7 +19,7 @@ when they want to know how I think.
 | **AgentScore** | Web app to rate, rank and export reviews of AI coding-agent runs | React, TypeScript | [docs/agentscore.md](docs/agentscore.md) |
 | **agentrubric** | Agent-evaluation platform: score/rank runs, a dashboard, REST API and a cross-evaluation leaderboard | Python, FastAPI | [docs/agentrubric.md](docs/agentrubric.md) |
 | **runtrace** | Normalise agent run transcripts into one schema + a browser **run-comparison dashboard** (metrics, bars, shared files) | TypeScript, Vite | [docs/runtrace.md](docs/runtrace.md) |
-| **patchkit** | Parse, summarise and apply the unified diffs agents produce | Python | [docs/patchkit.md](docs/patchkit.md) |
+| **patchkit** | Parse, summarise and apply unified diffs **and a web diff viewer**: rendered hunks, diffstat, and dry-run apply | Python, FastAPI | [docs/patchkit.md](docs/patchkit.md) |
 | **sandrun** | Sandbox-execution service: run agent work against tests (local/Docker), a dashboard, REST API and pass-rate tracking | Python, FastAPI | [docs/sandrun.md](docs/sandrun.md) |
 | **difflens** | Side-by-side multi-run diff library **and DiffLens**, an interactive browser app to explore where agent runs diverge | TypeScript, Vite | [docs/difflens.md](docs/difflens.md) |
 | **Trackpense** | Personal finance tracker: transactions, budgets, live dashboard | C# / Blazor Server, EF Core | [docs/trackpense.md](docs/trackpense.md) |
@@ -27,7 +27,7 @@ when they want to know how I think.
 | **ShortLink API** | Production-shaped URL shortener | ASP.NET Core 8, MediatR, EF Core | [docs/shortlink-api.md](docs/shortlink-api.md) |
 | **statemachine** | Declarative finite state machine **and Flowforge**, a workflow engine + dashboard (JSON-defined workflows, durable instances, SVG diagrams, REST API) | Python, FastAPI | [docs/statemachine.md](docs/statemachine.md) |
 | **expreval** | Safe arithmetic expression evaluator (shunting-yard, no `eval`) **and a web calculator + SVG function plotter** | Python, FastAPI | [docs/expreval.md](docs/expreval.md) |
-| **globlite** | Glob matcher (`*`, `**`, `?`, classes, braces) compiled to RegExp | TypeScript | [docs/globlite.md](docs/globlite.md) |
+| **globlite** | Glob matcher (`*`, `**`, `?`, classes, braces) compiled to RegExp **and an interactive playground** showing live matches + the compiled RegExp | TypeScript, Vite | [docs/globlite.md](docs/globlite.md) |
 | **tinycsv** | RFC 4180 CSV parser and stringifier | TypeScript | [docs/tinycsv.md](docs/tinycsv.md) |
 | **Outcome** | Result and Option functional types | C# / .NET 8 | [docs/outcome.md](docs/outcome.md) |
 | **tabulate** | Render CSV/TSV as aligned ASCII/box/Markdown/HTML tables (CLI) **and Tabulate Studio**, an ASP.NET web app + JSON API | C# / .NET 8, ASP.NET Core | [docs/tabulate.md](docs/tabulate.md) |
