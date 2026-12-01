@@ -1,12 +1,12 @@
 # jsondiff
 
-> A command-line tool that structurally compares two JSON files and reports what was added, removed
-> and changed, each located by a precise path.
+> A tool that structurally compares two JSON documents and reports what was added, removed and
+> changed, each located by a precise path — from a CLI, a library, or a web studio.
 
 - **Repository:** https://github.com/BoogeyCodes/jsondiff
-- **Status:** Complete
-- **Primary stack:** C# / .NET 8 (console tool + library)
-- **Last updated:** 2026-11-03
+- **Status:** Complete (v0.2 — added JSONDiff Studio, the web app)
+- **Primary stack:** C# / .NET 8 — library + console tool; ASP.NET Core 8 for the web app
+- **Last updated:** 2026-11-27
 
 ## Overview
 
@@ -16,9 +16,13 @@ the trees, so it reports only real differences and points at each one with a JSO
 such as `/database/host` or `/features/2`. It prints a readable summary by default or machine-readable
 JSON on request, and its exit code reflects whether the files differ, so it slots into scripts and CI.
 
-It ships as two pieces: a comparison library with no command-line concerns, and a thin CLI over it.
-That separation is the point of the project — it is what makes the comparison logic exhaustively
-testable and the CLI itself driveable in tests.
+It ships three front ends over one comparison engine: a library with no I/O concerns, a thin CLI, and
+**JSONDiff Studio** — an ASP.NET Core web app. v0.2 adds that studio: paste two documents and see
+summary tiles, a proportion bar, and the differences grouped into added/removed/changed, each located
+by path with old → new values, with an *ignore array order* toggle, a swap control and worked
+examples. Every view has a JSON twin (`POST /api/diff`), so the engine is scriptable over HTTP as well
+as the command line. That one engine behind three front ends is the shape of the project — it is what
+makes the comparison logic exhaustively testable and each front end a thin, well-tested shell.
 
 ## Purpose and goals
 
@@ -45,7 +49,9 @@ not how to apply them.
 | Language / runtime | C# / .NET 8 | Fast startup, `System.Text.Json` in the box |
 | JSON | `System.Text.Json` (`JsonDocument`) | Allocation-light read-only tree traversal |
 | Packaging | .NET tool (`PackAsTool`) | `dotnet tool install --global jsondiff-cli` |
-| Tests | xUnit | Library and in-process CLI tests |
+| Web app | ASP.NET Core 8 minimal API | JSONDiff Studio + `POST /api/diff`, HTML rendered in C# |
+| Deploy | Multi-stage Dockerfile | Builds and serves the studio on port 8080 |
+| Tests | xUnit (+ `WebApplicationFactory`) | Library, in-process CLI, and web integration tests |
 | CI | GitHub Actions matrix | Linux and Windows; also packs the tool |
 
 ## Architecture
@@ -65,12 +71,15 @@ not how to apply them.
   IReadOnlyList<Change>  { kind, path, oldValue, newValue }
         │ rendered by
         ▼
-  DiffReport.ToText / ToJson
+  DiffReport.ToText / ToJson       (CLI)
+  JsonDiff.Web  -> studio page + POST /api/diff  (web)
 ```
 
-The library knows nothing about files, arguments or exit codes; the CLI supplies those and is a thin
-shell. The `Program` class is exposed to the test project so arg parsing and exit codes are tested in
-process.
+The library knows nothing about files, arguments, exit codes or HTTP; the CLI and the web app each
+supply their own edge and stay thin. Both expose a `public partial class Program`, so the CLI is
+driven in process (args, stdout/stderr, exit code) and the web app through `WebApplicationFactory`.
+`JsonDiff.Web` references only `JsonDiff.Core` and renders its HTML in C# — no view engine, no
+static-file root — so the whole app is a handful of self-contained files over the same comparer.
 
 ## Key design decisions
 
@@ -93,6 +102,11 @@ Making this a flag keeps the default honest while serving both needs.
 **Exit codes are part of the contract.** `0` equal, `1` different, `2` usage/input error — the same
 convention as `diff` — so `jsondiff expected.json actual.json` can gate a CI step.
 
+**One engine, three front ends.** The web app (v0.2) reuses `JsonComparer` and `DiffReport.Summarize`
+unchanged; it adds only a request DTO, a JSON response shape and a page. So the library, the CLI and
+the web API all compute the same differences from the same code, and the UI is pure presentation over
+the identical result — which keeps the web layer small enough to render in C# and test end to end.
+
 ## Data and interface
 
 **Change:** `Kind` (Added / Removed / Changed), `Path`, `OldValue`, `NewValue`.
@@ -106,20 +120,27 @@ jsondiff <left.json> <right.json> [--json] [--ignore-array-order] [-h|--help]
 Text output lists each change (`+`, `-`, `~`) and a summary line; `--json` emits an array of change
 objects for piping into `jq` or asserting on in tests.
 
+**Web API.** `POST /api/diff` with `{ "left": "...", "right": "...", "ignoreArrayOrder": false }`
+returns `{ identical, stats, changes }`, where each change is `{ kind, path, oldValue, newValue }`.
+`GET /` serves the studio and `GET /healthz` is a liveness probe.
+
 ## Testing
 
-Twenty-seven tests. The comparer is tested against scalars, nested objects, arrays by index and as
+Thirty-seven tests. The comparer is tested against scalars, nested objects, arrays by index and as
 multisets, numeric equality, type changes, key additions/removals and JSON-Pointer escaping; the
-reports in both text and JSON form; and the CLI end to end for every exit code and error path (equal,
+reports in both text and JSON form; the CLI end to end for every exit code and error path (equal,
 different, `--json`, `--ignore-array-order`, wrong argument count, unknown option, missing file,
-invalid JSON, and help). CI runs the suite on Linux and Windows and packs the tool as a NuGet
-artifact.
+invalid JSON, and help); and the web app via `WebApplicationFactory` — the studio page, `/healthz`,
+and `/api/diff` for the change kinds, identical documents, old/new values and path, ignore-array-order,
+result ordering, and the invalid-JSON and empty-input error responses. CI runs the suite on Linux and
+Windows and packs the tool as a NuGet artifact.
 
 ## Running and deployment
 
 `dotnet tool install --global jsondiff-cli` installs the `jsondiff` command, or build from source and
-`dotnet run --project src/JsonDiff -- a.json b.json`. There is no service to host; distribution is the
-tool package.
+`dotnet run --project src/JsonDiff -- a.json b.json`. For the web app, `dotnet run --project
+src/JsonDiff.Web` serves JSONDiff Studio locally, and the multi-stage `Dockerfile` builds a container
+that serves it on port 8080. The tool package and the container image are the two distribution paths.
 
 ## Challenges and lessons
 
@@ -135,9 +156,10 @@ the build file is XML with its own rules, not free text.
 
 ## Future work
 
-- A `--only added,changed` filter to narrow the output.
+- A `--only added,changed` filter to narrow the output, surfaced in the studio as well.
 - Reading a document from stdin so it fits in a pipeline.
-- A side-by-side coloured view for terminals.
+- A nested tree view in the studio that mirrors the document structure, not just a flat path list.
+- Shareable studio links that round-trip the two documents.
 
 ## Links
 

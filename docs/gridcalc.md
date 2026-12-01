@@ -1,12 +1,13 @@
 # gridcalc
 
-> A zero-dependency spreadsheet formula engine in TypeScript: a formula parser, cell references and
-> ranges, a dependency graph with incremental recompute, and circular-reference detection.
+> A zero-dependency spreadsheet formula engine in TypeScript — a formula parser, cell references and
+> ranges, a dependency graph with incremental recompute, and circular-reference detection — plus an
+> interactive studio that makes it tangible.
 
 - **Repository:** https://github.com/BoogeyCodes/gridcalc
-- **Status:** Complete
-- **Primary stack:** TypeScript (standard library only), built with tsup, tested with Vitest
-- **Last updated:** 2026-11-03
+- **Status:** Complete (v0.2 — added gridcalc Studio, the interactive app)
+- **Primary stack:** TypeScript (library: standard library only), tsup, Vitest; Vite 5 for the app
+- **Last updated:** 2026-11-30
 
 ## Overview
 
@@ -16,6 +17,13 @@ their computed values. It parses formulas with a real lexer and Pratt parser, un
 references and ranges, evaluates with a set of built-in functions, recomputes only the cells affected
 by a change, and detects circular references. It is a library of a few hundred readable lines, meant
 to show the machinery of a spreadsheet rather than to replace Excel.
+
+v0.2 adds **gridcalc Studio**, a Vite + vanilla-TypeScript app that puts a face on the engine: an
+editable grid where you type literals or formulas and the whole sheet recomputes live, error cells
+render distinctly, and a dependency inspector traces each cell's precedents and dependents while
+highlighting any circular references in place. It ships one-click example sheets, a built-in function
+reference, and shareable sheet state encoded into the URL — all driven by the engine itself through a
+DOM-free, unit-tested model layer.
 
 ## Purpose and goals
 
@@ -41,8 +49,10 @@ of Excel functions. These are noted as future work.
 | Language | TypeScript 5 | Types make the AST and value model precise |
 | Dependencies | None | A small, self-contained engine |
 | Build | tsup (esbuild) | ESM, CJS and `.d.ts` from one config |
-| Tests | Vitest | Fast, TypeScript-native |
-| CI | GitHub Actions matrix | Linux and Windows, Node 18/20/22 |
+| App | Vite 5 + vanilla TS | gridcalc Studio; pinned to 5 to keep Node 18 in CI |
+| Tests | Vitest | Fast, TypeScript-native; covers the engine and the Studio model |
+| Deploy | Multi-stage Dockerfile → nginx | Serves the static Studio build |
+| CI | GitHub Actions matrix | Linux and Windows, Node 18/20/22 (lib + app) |
 
 ## Architecture
 
@@ -96,6 +106,15 @@ cache was invalidated. This is simple and always correct, even for cycles formed
 cell values; any operator or function that receives one passes it along, so an error surfaces
 wherever it is eventually read.
 
+**The Studio is a DOM-free model plus a thin renderer.** All of the app's logic lives in a pure
+`web/model.ts` that imports the library and is unit-tested exactly like it: building the display
+view-model for a sheet (a map of ref → raw text), tracing a cell's precedents by walking the parsed
+formula's AST and its dependents by the inverse, finding every cell on a cycle via a graph walk
+(independent of evaluation order), and encoding/decoding the whole sheet to a URL-safe string with a
+hand-rolled base64url + UTF-8 codec so the module stays free of any browser or Node globals. The
+browser layer only renders what the model returns. Tracing precedents over the exported `Node` AST
+(rather than a non-exported helper) is what keeps that logic in the testable model and out of the DOM.
+
 ## Data and interface
 
 **Grid API.**
@@ -116,16 +135,22 @@ text and propagates errors; text comparison is case-insensitive.
 
 ## Testing
 
-Twenty-six tests across four files: the reference helpers (column/index conversion round-trips, range
+Fifty-five tests. The engine (27): the reference helpers (column/index conversion round-trips, range
 expansion), the parser (precedence, right-associative `^`, refs/ranges/calls, malformed input), the
 evaluator (arithmetic, comparisons, concatenation, every function family, error propagation), and the
 grid (cross-cell references, incremental recompute down a 20-cell chain, direct and indirect cycles,
-and recovery once a cycle is broken). CI runs them on Linux and Windows across Node 18, 20 and 22.
+and recovery once a cycle is broken). The Studio model (28): the view-model and value formatting,
+precedents/dependents (including un-normalised keys and a cell that reads a cycle without being in it),
+graph-based circular detection, URL encode/decode round-trips (unicode and malformed input), the
+function reference, and preset sanity. CI runs the engine and the app typecheck, tests and build on
+Linux and Windows across Node 18, 20 and 22.
 
 ## Running and deployment
 
-`npm install` then `npm test`, `npm run typecheck` and `npm run build` (ESM + CJS + types via tsup).
-It is a library, consumed as a dependency; there is nothing to deploy.
+`npm install` then `npm test`, `npm run typecheck` and `npm run build` (ESM + CJS + types via tsup)
+build and test the library. For the app, `npm run dev` serves gridcalc Studio and `npm run build:web`
+produces the static bundle; a multi-stage `Dockerfile` builds it and serves it via nginx. The library
+is consumed as a dependency; the Studio is the thing you deploy.
 
 ## Challenges and lessons
 
@@ -142,9 +167,11 @@ minimal.
 
 ## Future work
 
-- `$A$1` absolute references and relative-reference adjustment when formulas are copied.
+- `$A$1` absolute references and relative-reference adjustment when formulas are copied (the Studio
+  presets steer clear of `$` today because the parser does not yet accept it).
 - More functions (`VLOOKUP`, `SUMIF`, date math).
 - A `topologicalOrder()` for batch recalculation, and sheet serialisation.
+- Studio: copy/paste a range, and an on-canvas view of the dependency graph.
 
 ## Links
 
