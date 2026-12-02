@@ -1,19 +1,26 @@
 # flagpole
 
-> A small feature-flag service with deterministic percentage rollouts, built on FastAPI.
+> A feature-flag service with deterministic percentage rollouts and a management dashboard, on FastAPI.
 
 - **Repository:** https://github.com/BoogeyCodes/flagpole
-- **Status:** Complete
-- **Primary stack:** Python 3.11+, FastAPI, Pydantic
-- **Last updated:** 2026-11-03
+- **Status:** Complete (v0.2 — added the dashboard and SQLite persistence)
+- **Primary stack:** Python 3.11+, FastAPI, Pydantic; Jinja + SQLite for the dashboard
+- **Last updated:** 2026-12-01
 
 ## Overview
 
-flagpole is a REST service for feature flags. A flag has a master on/off switch, per-user allow and
+flagpole is a service for feature flags. A flag has a master on/off switch, per-user allow and
 deny lists, and a percentage rollout. The interesting part is the rollout: asked "is this user in the
 40%?", flagpole answers the same way every time for the same user, so a gradual rollout does not make
-a feature flicker on and off between requests. It is a small, in-memory service with a clean API, so
-the evaluation logic is the visible subject rather than the plumbing.
+a feature flicker on and off between requests.
+
+v0.2 turns the service into a product: a **management dashboard** (`flagpole serve`) on top of the
+JSON API, backed by a persistent **SQLite** store. The dashboard lists flags with rollout bars,
+creates and edits them from forms, and adds the two tools that make a rollout legible — an **evaluate
+tester** that shows whether a given user is on and *which 0–99 bucket* they fall in against the
+threshold, and a **rollout simulator** that evaluates a synthetic cohort so the measured percentage
+can be checked against the target. Both render over the exact same evaluation functions as the API, so
+the engine is still the visible subject.
 
 ## Purpose and goals
 
@@ -41,29 +48,33 @@ store is in memory behind a small interface so a database can be added without t
 | Validation | Pydantic | Declarative model validation; bad input becomes a 422 for free |
 | Server | uvicorn | Standard ASGI server |
 | Hashing | `hashlib` (sha256) | A process-stable digest for rollout bucketing |
-| Tests | pytest + FastAPI `TestClient` | Pure unit tests for logic, end-to-end tests for the API |
+| Dashboard | Jinja2 templates | Server-rendered management UI over the same store |
+| Persistence | SQLite (`sqlite3`) | A thread-safe store so flags survive restarts |
+| Deploy | Dockerfile | Serves the dashboard with the database on a `/data` volume |
+| Tests | pytest + FastAPI `TestClient` | Pure unit tests for logic, end-to-end tests for API + dashboard |
 | CI | GitHub Actions matrix | Python 3.11, 3.12, 3.13 |
 
 ## Architecture
 
 ```
-  HTTP request
-      │
+  HTTP request ─────────────┬──────────────────────┐
+      │ JSON API            │ dashboard (HTML)
+      ▼                     ▼
+  FastAPI routes (app.py)   web.py (Jinja: list / edit / tester / simulator)
+      │ both depend on the one injected store
       ▼
-  FastAPI routes (app.py)   validation via Pydantic models
-      │ depends on
-      ▼
-  FlagStore (store.py)      in-memory dict, small interface
+  FlagStore  ──  in-memory (store.py)  |  SqliteFlagStore (sqlite_store.py)
       │ flag
       ▼
-  evaluate(flag, user)      (evaluation.py) — pure decision + stable bucket
+  evaluate / bucket_for / rollout_estimate   (evaluation.py) — pure, stable bucket
       │
       ▼
   Evaluation { enabled, reason }
 ```
 
-The store is injected through FastAPI's dependency system by `create_app(store)`, so each test gets a
-fresh store and the routes never reach for global state.
+The store is injected by `create_app(store)` (and `create_web_app(store)`), so each test gets a fresh
+store and the routes never reach for global state. The dashboard is the API app with HTML routes added
+over the same store, so the two always agree.
 
 ## Key design decisions
 
@@ -81,8 +92,16 @@ reason is part of the response, so an operator can see *why* a user got the answ
 tested cheaply and exhaustively, including a statistical check that a 30% rollout lands roughly 30% of
 2,000 users on.
 
-**In-memory behind an interface.** `FlagStore` is a dozen lines, but the API and the rules depend
-only on its shape, so a PostgreSQL or Redis store would drop in without touching them.
+**One interface, two stores.** `FlagStore` is a dozen lines, and the API, dashboard and rules depend
+only on its shape. `SqliteFlagStore` (v0.2) implements the same surface with a thread-safe SQLite
+connection and JSON-encoded list fields, so persistence was added without touching a route — and a
+PostgreSQL or Redis store would drop in the same way.
+
+**The dashboard reuses the engine, not a copy of it.** `web.py` renders HTML over the same
+`evaluate`, `bucket_for` and `rollout_estimate` functions the API calls, so the evaluate tester and
+the rollout simulator show the real decision and the real bucket, never a re-implementation that could
+drift. The tester surfaces `bucket_for` directly, turning the deterministic rollout from a black box
+into something an operator can see.
 
 ## Data and interface
 
@@ -104,17 +123,20 @@ GET    /docs                                Swagger UI
 
 ## Testing
 
-Twenty tests. The evaluation logic is unit-tested in isolation for rule precedence, determinism,
+Forty-five tests. The evaluation logic is unit-tested in isolation for rule precedence, determinism,
 monotonicity in the percentage, and the rough distribution of a partial rollout. The API is tested
 end to end with FastAPI's `TestClient`: full CRUD, duplicate (409) and not-found (404) handling, key
-and percentage validation (422), and the evaluate endpoint reflecting the lists and the rollout. CI
-runs them across Python 3.11 to 3.13.
+and percentage validation (422), and the evaluate endpoint reflecting the lists and the rollout. The
+`SqliteFlagStore` is tested for round-trips, duplicate/not-found handling and persistence across
+connections, and the dashboard through the `TestClient`: listing, create/edit/delete via forms,
+seeding, and the evaluate tester and rollout simulator. CI runs them across Python 3.11 to 3.13.
 
 ## Running and deployment
 
-`pip install -e ".[dev]"` then `flagpole` (serves on port 8000, Swagger at `/docs`), or
-`uvicorn flagpole.app:app --reload`. It is a service, so deployment would be a container behind a
-process manager; persistence is the one addition a real deployment needs.
+`pip install -e ".[web]"` then `flagpole serve --db flagpole.db` runs the dashboard and API on port
+8000 (Swagger at `/docs`); the JSON-only app is still `uvicorn flagpole.app:app`. The included
+`Dockerfile` serves the dashboard and keeps the SQLite database on a `/data` volume, so a real
+deployment is now a single container — persistence is no longer the missing piece.
 
 ## Challenges and lessons
 
@@ -130,8 +152,8 @@ monotonic in the percentage — a property that must hold exactly and catches re
 
 ## Future work
 
-- A persistent store (PostgreSQL or Redis) behind the same `FlagStore` interface.
-- Audit history: who changed a flag and when.
+- A PostgreSQL or Redis store behind the same `FlagStore` interface for multi-instance deployments.
+- Audit history on the dashboard: who changed a flag and when.
 - Per-environment flag values (dev / staging / prod).
 - Bulk evaluation of all flags for a user in one request.
 

@@ -28,7 +28,7 @@ when they want to know how I think.
 | **statemachine** | Declarative finite state machine **and Flowforge**, a workflow engine + dashboard (JSON-defined workflows, durable instances, SVG diagrams, REST API) | Python, FastAPI | [docs/statemachine.md](docs/statemachine.md) |
 | **expreval** | Safe arithmetic expression evaluator (shunting-yard, no `eval`) **and a web calculator + SVG function plotter** | Python, FastAPI | [docs/expreval.md](docs/expreval.md) |
 | **globlite** | Glob matcher (`*`, `**`, `?`, classes, braces) compiled to RegExp **and an interactive playground** showing live matches + the compiled RegExp | TypeScript, Vite | [docs/globlite.md](docs/globlite.md) |
-| **tinycsv** | RFC 4180 CSV parser and stringifier | TypeScript | [docs/tinycsv.md](docs/tinycsv.md) |
+| **tinycsv** | RFC 4180 CSV parser and stringifier **and tinycsv Workbench**, an interactive app: delimiter auto-detect, a live parsed table with ragged-row flagging, column insights and round-trip export | TypeScript, Vite | [docs/tinycsv.md](docs/tinycsv.md) |
 | **Outcome** | Result and Option functional types | C# / .NET 8 | [docs/outcome.md](docs/outcome.md) |
 | **tabulate** | Render CSV/TSV as aligned ASCII/box/Markdown/HTML tables (CLI) **and Tabulate Studio**, an ASP.NET web app + JSON API | C# / .NET 8, ASP.NET Core | [docs/tabulate.md](docs/tabulate.md) |
 | **cronparse** | Parse/describe cron expressions **and a web schedule explorer**: plain-English, next/previous runs, a weekly run heatmap, saved jobs | Python, FastAPI | [docs/cronparse.md](docs/cronparse.md) |
@@ -40,7 +40,7 @@ when they want to know how I think.
 | **gridcalc** | Spreadsheet formula engine (parser, dependency graph, cycle detection) **and gridcalc Studio**, an interactive grid with live recompute + a precedent/dependent inspector | TypeScript, Vite | [docs/gridcalc.md](docs/gridcalc.md) |
 | **sketchkit** | Probabilistic data structures (Bloom, Count-Min, HyperLogLog) **and an explorer app** measuring each against exact ground truth | Python, FastAPI | [docs/sketchkit.md](docs/sketchkit.md) |
 | **ratekit** | Keyed rate limiter (token-bucket + sliding-window) **and a rate-limiting reverse-proxy gateway** with a live dashboard, admin API and CLI | TypeScript | [docs/ratekit.md](docs/ratekit.md) |
-| **flagpole** | Feature-flag service with deterministic percentage rollouts | Python, FastAPI | [docs/flagpole.md](docs/flagpole.md) |
+| **flagpole** | Feature-flag service with deterministic percentage rollouts **and a management dashboard**: flag CRUD, an evaluate tester with bucket visualization, a rollout simulator, SQLite persistence | Python, FastAPI, SQLite | [docs/flagpole.md](docs/flagpole.md) |
 | **jsondiff** | Structural JSON diff by path (CLI + library) **and JSONDiff Studio**, a web app: paste two documents, see added/removed/changed grouped and located, with a JSON API | C# / .NET 8, ASP.NET Core | [docs/jsondiff.md](docs/jsondiff.md) |
 | **logsift** | Log filtering/summarising CLI **and a web console**: upload logs, get a dashboard (levels, error timeline, message patterns) and a filtered viewer | Python 3.10+, FastAPI | [docs/logsift.md](docs/logsift.md) |
 
