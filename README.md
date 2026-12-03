@@ -29,7 +29,7 @@ when they want to know how I think.
 | **expreval** | Safe arithmetic expression evaluator (shunting-yard, no `eval`) **and a web calculator + SVG function plotter** | Python, FastAPI | [docs/expreval.md](docs/expreval.md) |
 | **globlite** | Glob matcher (`*`, `**`, `?`, classes, braces) compiled to RegExp **and an interactive playground** showing live matches + the compiled RegExp | TypeScript, Vite | [docs/globlite.md](docs/globlite.md) |
 | **tinycsv** | RFC 4180 CSV parser and stringifier **and tinycsv Workbench**, an interactive app: delimiter auto-detect, a live parsed table with ragged-row flagging, column insights and round-trip export | TypeScript, Vite | [docs/tinycsv.md](docs/tinycsv.md) |
-| **Outcome** | Result and Option functional types | C# / .NET 8 | [docs/outcome.md](docs/outcome.md) |
+| **Outcome** | Result and Option functional types **and Outcome Studio**, a railway-oriented programming playground: run signup/checkout/transfer pipelines and watch an SVG railway show where a request derails | C# / .NET 8, ASP.NET Core | [docs/outcome.md](docs/outcome.md) |
 | **tabulate** | Render CSV/TSV as aligned ASCII/box/Markdown/HTML tables (CLI) **and Tabulate Studio**, an ASP.NET web app + JSON API | C# / .NET 8, ASP.NET Core | [docs/tabulate.md](docs/tabulate.md) |
 | **cronparse** | Parse/describe cron expressions **and a web schedule explorer**: plain-English, next/previous runs, a weekly run heatmap, saved jobs | Python, FastAPI | [docs/cronparse.md](docs/cronparse.md) |
 | **fuzzykit** | String similarity + fuzzy search (Levenshtein, Jaro-Winkler, Dice) **and an interactive explorer** that ranks a dataset live as you type | TypeScript, Vite | [docs/fuzzykit.md](docs/fuzzykit.md) |
